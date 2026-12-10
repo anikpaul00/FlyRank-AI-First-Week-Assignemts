@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "dataset": "FlyRank/internship-starter (Hugging Face, gated=False)",
+    "rows": 30000,
+    "clients": 32,
+    "feature_cols": [
+      "log_impressions",
+      "ctr",
+      "avg_position",
+      "engagement_rate",
+      "log_word_count",
+      "content_age_days",
+      "days_since_last_update",
+      "trend_pct",
+      "imp_growth_30d"
+    ],
+    "leaky_flags_excluded": [
+      "health_score",
+      "needs_indexing",
+      "is_quick_win",
+      "needs_ctr_fix",
+      "needs_engagement_fix",
+      "ai_opportunity",
+      "is_underperformer",
+      "is_declining",
+      "is_initial_refresh_candidate"
+    ],
+    "seed": 42
+  },
+  "model": {
+    "algorithm": "KMeans",
+    "chosen_k": 6,
+    "k_silhouette": {
+      "4": 0.214,
+      "5": 0.224,
+      "6": 0.244,
+      "7": 0.249,
+      "8": 0.258
+    },
+    "gmm_robustness_ari": 0.3
+  },
+  "archetype_counts": {
+    "Long-Tail Steady": 10153,
+    "Declining Winners": 8718,
+    "Thin Underperformers": 4080,
+    "Traffic, Not Engaged": 6432,
+    "Niche High-Intent": 152,
+    "High-Engagement Specialists": 465
+  },
+  "validation": {
+    "internal_validity": [
+      {
+        "model": "KMeans (model)",
+        "silhouette": 0.232,
+        "davies_bouldin": 1.327,
+        "calinski_harabasz": 4718.8
+      },
+      {
+        "model": "Rule-based (baseline)",
+        "silhouette": 0.044,
+        "davies_bouldin": 1.998,
+        "calinski_harabasz": 1314.6
+      }
+    ],
+    "temporal_stability": {
+      "method": "fit KMeans on prev-30d visibility, project last-30d",
+      "ari_train_vs_recent": 0.343,
+      "agreement": 0.627
+    },
+    "recovery_operational_segments": {
+      "model_ari": 0.035,
+      "baseline_ari": 0.24,
+      "cramer_v": 0.223,
+      "note": "ARI is low because multidimensional clusters do not 1:1 match the platform's 1-D threshold flags; Cramer's V and per-archetype flag enrichment show significant operational association instead.",
+      "per_archetype_rates": {
+        "Long-Tail Steady": {
+          "n": 10153,
+          "underperformer_rate": 0.301,
+          "declining_rate": 0.24
+        },
+        "Traffic, Not Engaged": {
+          "n": 6432,
+          "underperformer_rate": 0.175,
+          "declining_rate": 0.126
+        },
+        "Declining Winners": {
+          "n": 8718,
+          "underperformer_rate": 0.124,
+          "declining_rate": 0.26
+        },
+        "Thin Underperformers": {
+          "n": 4080,
+          "underperformer_rate": 0.665,
+          "declining_rate": 0.0
+        },
+        "Niche High-Intent": {
+          "n": 152,
+          "underperformer_rate": 1.0,
+          "declining_rate": 0.0
+        },
+        "High-Engagement Specialists": {
+          "n": 465,
+          "underperformer_rate": 0.387,
+          "declining_rate": 0.116
+        }
+      },
+      "segment_counts": {
+        "HEALTHY": 10675,
+        "UNDER": 8304,
+        "DECLINE": 5563,
+        "QUICKWIN": 4954,
+        "AIOPP": 504
+      }
+    },
+    "downstream_proxy": {
+      "target": "is_declining",
+      "method": "5-fold CV AUC, archetype one-hot vs content-metadata baseline",
+      "auc_model": 0.653,
+      "auc_baseline": 0.564
+    },
+    "leakage_audit": {
+      "flags_in_features": [],
+      "worst_feature_flag_abs_corr": 0.772,
+      "worst_pair": "log_impressions~is_underperformer"
+    }
+  }
+}
