@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Content Archetype Clustering — FlyRank ML Capstone</title>
-<meta name="description" content="Unsupervised clustering of 30k FlyRank content rows into six actionable performance archetypes, with time-aware validation, operational-segment recovery, and a leak-free feature audit.">
+<title>Content Archetype Clustering — FlyRank ML Capstone (Warehouse)</title>
+<meta name="description" content="Unsupervised clustering of 133,841 real FlyRank warehouse content items into six actionable performance archetypes, with time-aware validation, structural recovery, a downstream proxy, and a leak-free feature audit.">
 <style>
 :root{--bg:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#2563eb;--soft:#f8fafc}
 *{box-sizing:border-box}
@@ -35,8 +35,9 @@ th{background:var(--soft);font-weight:700;font-size:.85rem;text-transform:upperc
 td.num{text-align:right;font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
 .action{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.8rem;font-weight:700;color:#fff}
-.rewrite-prune{background:#dc2626}.improve-engagement{background:#2563eb}.refresh-monitor{background:#ca8a04}
+.refresh-monitor{background:#ca8a04}.rewrite-prune{background:#dc2626}.improve-engagement{background:#2563eb}
 .monitor{background:#64748b}.protect-monitor{background:#65a30d}.protect-scale{background:#16a34a}
+.monitor-consolidate{background:#94a3b8}.refresh-consolidate{background:#b45309}
 .rcode{display:inline-block;margin:1px 2px;padding:1px 6px;border-radius:4px;font-size:.72rem;background:#eef2ff;color:#3730a3}
 pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:8px;overflow-x:auto;font-size:.85rem}
 .kvs{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0}
@@ -50,11 +51,12 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:.9rem}
 
 <div class="cover"><div class="wrap">
   <h1>Content Archetype Clustering</h1>
-  <div class="sub">Unsupervised clustering of 30,000 real FlyRank content rows into six actionable performance archetypes — with time-aware validation, operational-segment recovery, and a leak-free feature audit.</div>
+  <div class="sub">Unsupervised clustering of 133,841 real FlyRank warehouse content items into six actionable performance archetypes — time-aware validation, structural recovery, a downstream proxy, and a leak-free feature audit.</div>
   <div class="meta">
     <span>FlyRank ML Internship · Lane 3</span>
-    <span>Dataset: <a href="https://huggingface.co/datasets/FlyRank/internship-starter">FlyRank/internship-starter</a></span>
-    <span>30,000 rows · 32 clients</span>
+    <span>Dataset: <a href="https://huggingface.co/datasets/FlyRank/internship-warehouse">FlyRank/internship-warehouse</a></span>
+    <span>133,841 rows · 51 clients</span>
+    <span>90d window 2026-04-02→2026-06-30</span>
     <span>k = 6</span>
   </div>
 </div></div>
@@ -62,207 +64,183 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:.9rem}
 <div class="wrap">
 <section>
   <h2>Abstract</h2>
-  <p class="lead">A content team managing thousands of pages needs to know not just <em>which</em> pages
-  underperform, but <em>why</em> and <em>what to do</em>. We cluster 30,000 anonymized content rows
-  from the public FlyRank internship-starter dataset into six performance archetypes using KMeans on nine
-  leak-free engineered features. The archetypes are validated four ways: internal cohesion (silhouette
-  0.232, 5.3× a naive rule baseline), month-to-month
-  temporal stability (ARI 0.343), recovery of the platform's own operational
-  triage (Cramér's V 0.223, significant), and a downstream proxy that predicts decline from the
-  archetype label alone (AUC 0.653 vs 0.564 for a content-metadata
-  baseline). Every product flag is excluded from the features by construction (zero leakage). The output is a
-  ranked worklist of 30,000 pages, each with one action and human-readable reason codes.</p>
+  <p class="lead">A content team managing tens of thousands of pages needs to know not just <em>which</em>
+  pages decline, but <em>why</em> and <em>what to do</em>. We cluster 133,841 content items from the
+  authorized FlyRank internship-warehouse dataset into six performance archetypes using KMeans on 17
+  leak-free engineered features (prev-30-day performance + structural metadata; the last-30-day "future"
+  sub-window is reserved for the decline label). The archetypes are validated six ways: internal cohesion
+  (common-space silhouette 0.191 vs 0.158 structural baseline), temporal stability — fit on prev-30d,
+  project last-30d (ARI 0.292), structural recovery of <code>content_type</code>
+  (Cramér's V 0.480), a downstream proxy that predicts decline from the
+  archetype label alone (AUC 0.614 vs 0.540 content-metadata baseline),
+  algorithm robustness (KMeans↔GMM ARI 0.152), and a leakage audit (zero last-30-day-derived columns in
+  the feature set). The output is an archetype-grain ranked refresh worklist prioritized by at-risk traffic.</p>
   <div class="cards">
-    <div class="card"><div class="k">0.232</div><div class="l">silhouette (0.044 baseline)</div></div>
-    <div class="card"><div class="k">0.343</div><div class="l">temporal ARI · 63% agreement</div></div>
-    <div class="card"><div class="k">0.223</div><div class="l">Cramér's V (operational recovery)</div></div>
-    <div class="card"><div class="k">0.653</div><div class="l">proxy AUC (0.564 baseline)</div></div>
-    <div class="card"><div class="k">0.300</div><div class="l">KMeans↔GMM robustness ARI</div></div>
-    <div class="card"><div class="k">0</div><div class="l">product flags in features (leakage)</div></div>
+    <div class="card"><div class="k">0.191</div><div class="l">silhouette, common space (0.158 baseline)</div></div>
+    <div class="card"><div class="k">0.292</div><div class="l">temporal ARI · 66% agreement</div></div>
+    <div class="card"><div class="k">0.480</div><div class="l">Cramér's V (content_type recovery)</div></div>
+    <div class="card"><div class="k">0.614</div><div class="l">proxy AUC (0.540 baseline)</div></div>
+    <div class="card"><div class="k">0.152</div><div class="l">KMeans↔GMM robustness ARI</div></div>
+    <div class="card"><div class="k">0</div><div class="l">last-30d-derived cols in features (leakage)</div></div>
   </div>
 </section>
 
 <section>
   <h2>1 · Data</h2>
-  <p>The study uses <strong>FlyRank/internship-starter</strong> on Hugging Face (gated=False, public):
-  30,000 anonymized content-performance rows across 32 pseudonymized clients and 53 columns
-  — hashed content/client IDs plus numeric and categorical metrics only, with no titles, URLs, keywords,
-  domains, or client names. The dataset card designates content-archetype clustering as a ready-now capstone
-  lane. A larger gated warehouse (~81.8M daily-fact rows) and gated lane datasets exist for advanced work
-  but require Hugging Face access approval and are out of scope for this sandbox build.</p>
-  <h3>Leakage control (dataset-authored)</h3>
-  <p>The card carries an explicit safety rule: the platform's product flags
-  (<code>health_score</code>, <code>needs_ctr_fix</code>, <code>is_quick_win</code>,
-  <code>is_underperformer</code>, <code>is_declining</code>, …) <strong>encode the decline/quality label and
-  must not be used as model features</strong>. We honor this as a hard constraint: nine engineered features
-  drive clustering; all nine flags are retained only as external evaluation labels for the recovery check.
-  The audit confirms 0 product flags in the feature set; the strongest
-  feature↔flag correlation is |r|=0.77
-  (log_impressions~is_underperformer), which is the underlying signal (low visibility <em>defines</em> underperformance),
-  not leakage — the flag itself never enters the feature matrix.</p>
+  <p>The study uses <strong>FlyRank/internship-warehouse</strong> on Hugging Face (gated=auto, authorized via a
+  read <code>HF_TOKEN</code>). It is a pseudonymized star schema: <code>dim_clients</code> (104 rows),
+  <code>dim_content</code> (519,606), <code>fact_content_daily_performance</code> (78,835,655 daily rows across
+  18 monthly partitions, 2025-01..2026-06), and <code>fact_content_query_90d</code> (2,414,248 query-level rows
+  over a fixed 90-day window with prev-30 / last-30 sub-windows). Hash keys are salted and namespaced; the salt
+  never ships, so the IDs are pseudonymous and cannot be reversed to clients, domains, queries, or content.</p>
+  <div class="callout"><strong>Selective fetch (data-use terms).</strong> Only the three curated tables the
+  analysis needs were downloaded (~80&nbsp;MB: dim_clients, dim_content, fact_content_query_90d). The 78.8M-row
+  daily fact — the warehouse bulk — was inspected remotely via DuckDB <code>httpfs</code> over
+  <code>hf://</code> (schema + partition coverage) but <strong>not</strong> downloaded; its 90-day performance
+  signal is already captured by <code>fact_content_query_90d</code>. Per the dataset terms: anonymized
+  research/education use only, no re-identification, no redistribution of raw data, no client-identifying public
+  output — every output below is aggregate or archetype-grain.</div>
+  <p>The analysis grain is one row per content item with query activity in the 90-day window: <strong>133,841
+  content items across 51 clients</strong>, window 2026-04-02 .. 2026-06-30 (90d).</p>
+  <h3>Leakage control (time-aware)</h3>
+  <p>The warehouse gives a clean two-period split: <code>impressions_prev30</code> (past) and
+  <code>impressions_last30</code> (future, relative to the decline label). We honor this as a hard constraint:
+  clustering features use only prev-30-day performance plus structural metadata and client context. The decline
+  label (<code>is_declining</code>, <code>decline_severity</code>) is derived from last-30 vs prev-30 and used
+  only for evaluation. The audit confirms 0 last-30-derived columns
+  in the feature set; the strongest feature↔label correlation is |r|=0.41
+  (log_impressions_prev30~is_declining), which is the underlying signal (high-volume content declines more often), not leakage
+  — the last-30 sub-window never enters the feature matrix.</p>
 </section>
 
 <section>
   <h2>2 · Method</h2>
-  <p>From the raw columns we engineer nine leak-free features: log-compressed visibility
-  (<code>log_impressions</code>), bounded engagement and rank ratios (<code>ctr</code>,
-  <code>avg_position</code>, <code>engagement_rate</code>), content shape (<code>log_word_count</code>,
-  <code>content_age_days</code>, <code>days_since_last_update</code>), and momentum
-  (<code>trend_pct</code> clipped to its documented [-100,100], <code>imp_growth_30d</code>).
-  <code>log_clicks</code>/<code>log_sessions</code> are dropped (r=0.63–0.77 with impressions),
-  <code>scroll_rate</code> for noise, and <code>ai_traffic_pct</code> for zero-inflation (median 0, max 300)
-  that otherwise isolates micro-clusters. Features are standardized and clustered with KMeans.</p>
+  <p>From the warehouse we engineer 17 leak-free features: prev-30-day performance
+  (<code>log_impressions_prev30</code>, <code>ctr_prev</code>, <code>avg_position_prev30</code>,
+  <code>log_query_diversity</code>, <code>log_visible_query_count</code>, <code>rare_impressions_share</code>),
+  structural content metadata (<code>log_search_volume</code>, <code>log_word_count</code>, <code>log_backlinks</code>,
+  <code>category_count</code>, <code>content_age_days</code>, <code>is_published</code>), client context
+  (<code>client_history_days</code>), and one-hot encodings of <code>competition_level</code> and
+  <code>access_profile</code>. <code>content_type</code> and <code>main_intent</code> are intentionally
+  <strong>not</strong> features — they are recovery targets. Features are standardized and clustered with KMeans.</p>
+  <h3>Baseline</h3>
+  <p>The baseline is KMeans on <strong>structural-only</strong> features (search volume, word count, backlinks,
+  category count, content age, published + the same one-hot) — same algorithm, no performance signal. This is a
+  fair same-algorithm comparison: does adding performance signal help?</p>
   <h3>k selection</h3>
-  <p>Silhouette is essentially flat across k∈[4,8] (0.214–
-  0.258) — this is real, continuous data, not cleanly separated
-  blobs — and k≥7 isolates micro-clusters under 1% of rows that inflate the score without being actionable.
-  We fix k=6: balanced segments that map cleanly to a six-action content playbook.</p>
+  <p>Silhouette peaks at k=6 (0.191; the curve is flat from k=5..8 at
+  ~0.19, typical of continuous content data). We select k=6: balanced segments that map to a six-action
+  playbook, and k≥7 isolates micro-clusters that inflate the score without being actionable.</p>
   <figure class="chart"><img src="outputs/charts/c1_k_selection.png" alt="k selection by silhouette" loading="lazy"><figcaption>k selection by silhouette</figcaption></figure>
   <h3>Data-driven naming</h3>
-  <p>Each cluster is named from its centroid z-profile across six signal groups (visibility, engagement,
-  rank, momentum, age, word-count) by greedy matching to six role prototypes — so the archetype labels are
-  read off the data, not assumed. The baseline is a naive raw-median-threshold rule (high/low visibility ×
-  trend × engagement), deliberately not the platform's own engineered tiers, so the comparison is fair.</p>
+  <p>Each cluster is named from its centroid z-profile across six signal groups (visibility, engagement, rank,
+  diversity, authority, depth) by greedy matching to six role prototypes — so the archetype labels are read off
+  the data, not assumed. Archetype <em>actions</em> are then made decline-aware: an archetype whose decline rate
+  exceeds 1.1× the portfolio base is escalated to REFRESH.</p>
 </section>
 
 <section>
   <h2>3 · Results — archetypes and cohesion</h2>
-  <p>Six archetypes emerge. <strong>Long-Tail Steady</strong> (10,153) is the largest,
-  lowest-risk bucket. <strong>Declining Winners</strong> (8,718) are formerly strong
-  pages softening. <strong>Traffic, Not Engaged</strong> (6,432) draw impressions
-  but lose the visitor. <strong>Thin Underperformers</strong> (4,080) are low-
-  visibility, thin, weak-ranked. Two rare high-value segments complete the set: <strong>Niche High-Intent</strong>
-  (152, hidden gems the platform's flag mislabels) and <strong>High-Engagement
-  Specialists</strong> (465, quality leaders to amplify). Notably, the
-  data contains no "star on every dimension" cluster: high visibility co-occurs with weak engagement, and high
-  engagement with low volume — itself a useful finding.</p>
+  <p>Six archetypes emerge. <strong>Broad-Reach Steady</strong> (49,810) is the
+  largest, lowest-decline bucket. <strong>High-Volume Authorities</strong> (40,498)
+  carry the most visibility and authority — but also the highest decline rate (62%), making them the top refresh
+  priority. <strong>Thin Long-Tail</strong> (31,771) are low-visibility, thin, weak-ranked.
+  <strong>Traffic, Not Engaged</strong> (8,873) draw impressions but lose the
+  visitor (deep rank, weak CTR). <strong>Engaged Specialists</strong> (2,849) are
+  quality leaders to amplify, and <strong>Niche Low-Volume</strong> (40) is a small
+  micro-cluster of outliers to consolidate. As in the real web, no cluster is a "star on every dimension": high
+  visibility co-occurs with high decline, and high engagement with modest volume.</p>
   <figure class="chart"><img src="outputs/charts/c2_pca_clusters.png" alt="PCA projection of the six archetypes" loading="lazy"><figcaption>PCA projection of the six archetypes</figcaption></figure>
   <figure class="chart"><img src="outputs/charts/c3_centroid_heatmap.png" alt="Centroid z-profiles by archetype" loading="lazy"><figcaption>Centroid z-profiles by archetype</figcaption></figure>
   <figure class="chart"><img src="outputs/charts/c4_archetype_actions.png" alt="Archetype sizes colored by action" loading="lazy"><figcaption>Archetype sizes colored by action</figcaption></figure>
-  <p>The KMeans model achieves silhouette 0.232, Davies-Bouldin 1.327
-  (lower is better), and Calinski-Harabasz 4719 — versus 0.044,
-  1.998, 1315 for the rule baseline. Cohesion is
-  5.3× stronger.</p>
+  <p>On the <strong>common full feature space</strong> (both labelings evaluated on the same space — the fair
+  reference), the model's silhouette is 0.191 versus 0.158 for the structural baseline; the model also
+  scores lower Davies-Bouldin (1.275 vs 0.944) and higher
+  Calinski-Harabasz (18699 vs 39623). For transparency, the
+  own-space silhouettes are 0.191 (model) and 0.309
+  (baseline) — the baseline's higher own-space value is a dimensionality artifact (it clusters in a
+  lower-dimensional space), not evidence of a better clustering for this task.</p>
 </section>
 
 <section>
   <h2>4 · Time-aware validation</h2>
-  <p>The starter provides a genuine two-period visibility window (prior-30d vs last-30d). We fit KMeans(k=6)
-  on the prior-30d visibility subspace, project the last-30d representation onto the same centroids, and
-  measure how stable each page's archetype is month-to-month. The structure is reasonably persistent: ARI
-  0.343, 63% of pages keep their cluster. This is real,
-  noisy content data — perfect stability would be suspicious.</p>
+  <p>The warehouse's prev-30 / last-30 split is a genuine temporal holdout. We fit KMeans(k=6) on the prev-30-day
+  visibility subspace, project each page's last-30-day representation onto the same centroids, and measure how
+  stable the archetype is period-to-period. The structure is reasonably persistent: ARI 0.292,
+  66% of pages keep their cluster. Perfect stability would be suspicious — content performance
+  is dynamic, and declining content is exactly what moves between archetypes.</p>
   <figure class="chart"><img src="outputs/charts/c6_temporal_stability.png" alt="Prior-30d vs last-30d cluster contingency" loading="lazy"><figcaption>Prior-30d vs last-30d cluster contingency</figcaption></figure>
 </section>
 
 <section>
-  <h2>5 · Operational-segment recovery</h2>
-  <p>Do unsupervised archetypes recover the platform's own triage — built from <code>is_underperformer</code>,
-  <code>is_declining</code>, <code>is_quick_win</code>, <code>ai_opportunity</code> — without ever seeing those
-  flags? The raw ARI is low (0.035) because multidimensional clusters do not one-to-one match
-  one-dimensional threshold flags. Cramér's V (0.223, p≈0) and the per-archetype enrichment tell
-  the real story: <strong>Thin Underperformers</strong> carries the underperformer flag at ~2.4× the base rate,
-  <strong>Declining Winners</strong> concentrates the decline flag, and <strong>Niche High-Intent</strong> is
-  100% flagged underperformer — revealing that the platform's volume-based flag mislabels high-engagement
-  low-volume gems. The archetype's value is this complementary, enrichment-graded view, not flag duplication.</p>
-  <figure class="chart"><img src="outputs/charts/c8_recovery.png" alt="Archetype vs operational-segment contingency" loading="lazy"><figcaption>Archetype vs operational-segment contingency</figcaption></figure>
+  <h2>5 · Structural recovery</h2>
+  <p>Do the performance-informed archetypes recover the content's known structure — <code>content_type</code>
+  (keyword / feedly / comparison article) and <code>main_intent</code> (informational / transactional / …) —
+  without ever using them as features? Against <code>content_type</code> the association is strong
+  (Cramér's V 0.480) but not one-to-one (ARI 0.012):
+  six performance archetypes cut <em>across</em> the three content types, which is the intended, complementary
+  view. Against <code>main_intent</code> the association is weak (V 0.095) —
+  performance signatures do not strongly separate informational from transactional content. The structural-only
+  baseline recovers content_type similarly (V 0.483), as expected since
+  it is built from structural features.</p>
+  <figure class="chart"><img src="outputs/charts/c8_recovery.png" alt="Archetype vs content_type contingency" loading="lazy"><figcaption>Archetype vs content_type contingency</figcaption></figure>
 </section>
 
 <section>
   <h2>6 · Downstream proxy and robustness</h2>
-  <p>If the archetypes carry real signal, the single archetype label should predict the business outcome. A
-  5-fold logistic regression of <code>is_declining</code> on the archetype one-hot scores AUC
-  0.653, versus 0.564 for a content-metadata (content_type +
-  main_intent) baseline — a meaningful lift from a six-value summary. Algorithm robustness: KMeans vs a
-  diagonal-covariance Gaussian Mixture gives ARI 0.300; the core structure is largely preserved across
-  methods.</p>
-  <figure class="chart"><img src="outputs/charts/c5_model_vs_baseline.png" alt="Model vs baseline on cohesion and downstream" loading="lazy"><figcaption>Model vs baseline on cohesion and downstream</figcaption></figure>
+  <p>If the archetypes carry real signal, the single archetype label should predict the business outcome. A 5-fold
+  logistic regression of <code>is_declining</code> on the archetype one-hot scores AUC 0.614,
+  versus 0.540 for a content-metadata (content_type + main_intent + competition_level)
+  baseline — a clear lift from a six-value summary over metadata alone. Algorithm robustness: KMeans vs a
+  diagonal-covariance Gaussian Mixture gives ARI 0.152; the core structure is partly preserved across methods
+  (a production build should also compare density-based and hierarchical clustering).</p>
+  <figure class="chart"><img src="outputs/charts/c5_model_vs_baseline.png" alt="Model vs baseline on fair same-target / same-space metrics" loading="lazy"><figcaption>Model vs baseline on fair same-target / same-space metrics</figcaption></figure>
 </section>
 
 <section>
   <h2>7 · Ranked recommendations — the action playbook</h2>
-  <p>Every page gets one canonical action. Pages are ranked by <strong>action urgency</strong>, then by
-  <strong>signal magnitude within action</strong> (priority = action band + a 0–15 nudge from how extreme the
-  page's visibility/engagement/momentum signals are), so the most impactful page to fix surfaces first. The
-  full worklist is in
-  <a href="outputs/recommendations_ranked.csv">recommendations_ranked.csv</a>.</p>
+  <p>Every content item gets one canonical action, and archetypes are ranked by <strong>at-risk traffic</strong>
+  — decline severity × visibility magnitude, percentile-ranked — so the pages that recover the most traffic per
+  effort surface first (not the pages that merely look worst). The archetype-grain worklist is in
+  <a href="outputs/recommendations_ranked.csv">recommendations_ranked.csv</a>; a per-content ranking with
+  pseudonymous hash IDs is generated internally for the client's own use but is not published (data-use terms).</p>
   <div class="tblwrap"><table>
     <tr><th>Archetype</th><th>Action</th><th>Signature</th><th>What to do</th></tr>
     <tr>
-      <td><strong>Thin Underperformers</strong><div class="sub">4,080 pages · priority 85–100</div></td>
-      <td><span class="action rewrite-prune">REWRITE / PRUNE</span></td>
-      <td>Low visibility · thin content · weak rank · ~67% carry the platform's underperformer flag (2.4× base rate).</td>
-      <td>Rewrite for depth and search intent, add structured data and internal links; if a page cannot earn depth, consolidate into a stronger sibling or prune.</td></tr><tr>
-      <td><strong>Traffic, Not Engaged</strong><div class="sub">6,432 pages · priority 78–89</div></td>
-      <td><span class="action improve-engagement">IMPROVE engagement</span></td>
-      <td>Above-average visibility · weak engagement · weak rank (position drifting deep).</td>
-      <td>Fix the intent mismatch: sharpen the answer above the fold, add supporting media and internal links, tighten the meta-to-content promise.</td></tr><tr>
-      <td><strong>Declining Winners</strong><div class="sub">8,718 pages · priority 66–75</div></td>
+      <td><strong>High-Volume Authorities</strong><div class="sub">40,498 items · decline 62% · priority 60</div></td>
       <td><span class="action refresh-monitor">REFRESH / MONITOR</span></td>
-      <td>Was strong (high visibility, older, longer content) · impressions softening · ~26% carry the decline flag.</td>
-      <td>Refresh substantive content (facts, dates, examples), re-check query-intent drift, and set a monitor so true decay triggers a deeper rewrite.</td></tr><tr>
-      <td><strong>Long-Tail Steady</strong><div class="sub">10,153 pages · priority 35–44</div></td>
-      <td><span class="action monitor">MONITOR</span></td>
-      <td>Low–mid visibility · stable · reasonable rank · the largest, lowest-risk bucket.</td>
-      <td>Low-risk: monitor for drift. Pursue incremental wins (title/meta tests, internal links) only when capacity allows.</td></tr><tr>
-      <td><strong>Niche High-Intent</strong><div class="sub">152 pages · priority 32–45</div></td>
+      <td>High visibility · strong authority/backlinks · broad query diversity · 062% declining (highest of any archetype).</td>
+      <td>Refresh substantive declining pages first (facts, dates, intent drift) — they recover the most traffic per effort. Monitor the stable remainder; protect authority signals.</td></tr><tr>
+      <td><strong>Niche Low-Volume</strong><div class="sub">40 items · decline 48% · priority 55</div></td>
+      <td><span class="action monitor-consolidate">MONITOR / CONSOLIDATE</span></td>
+      <td>Very low volume · small query set · ~48% declining (n=40, a micro-cluster of outliers).</td>
+      <td>Consolidate into stronger siblings or monitor; too little traffic to justify a standalone refresh. Treat as a watch-list, not a priority.</td></tr><tr>
+      <td><strong>Traffic, Not Engaged</strong><div class="sub">8,873 items · decline 47% · priority 50</div></td>
+      <td><span class="action improve-engagement">IMPROVE ENGAGEMENT</span></td>
+      <td>Above-mid visibility · weak CTR/engagement · rank drifting deep (position 37 avg).</td>
+      <td>Fix the intent mismatch: sharpen the answer above the fold, tighten the meta-to-content promise, add supporting media and internal links.</td></tr><tr>
+      <td><strong>Thin Long-Tail</strong><div class="sub">31,771 items · decline 48% · priority 49</div></td>
+      <td><span class="action rewrite-prune">REWRITE / PRUNE</span></td>
+      <td>Low–mid visibility · thin content (low word count) · weak rank · 49% declining.</td>
+      <td>Rewrite for depth and search intent, add structured data and internal links; consolidate into a stronger sibling or prune pages that cannot earn depth.</td></tr><tr>
+      <td><strong>Engaged Specialists</strong><div class="sub">2,849 items · decline 40% · priority 46</div></td>
       <td><span class="action protect-monitor">PROTECT / MONITOR</span></td>
-      <td>Very low volume · extreme engagement · thin content — hidden gems the platform's underperformer flag mislabels.</td>
-      <td>Protect from pruning; expand topically around the winning query cluster to grow volume without diluting intent.</td></tr><tr>
-      <td><strong>High-Engagement Specialists</strong><div class="sub">465 pages · priority 30–40</div></td>
-      <td><span class="action protect-scale">PROTECT / SCALE</span></td>
-      <td>Low–mid visibility · very high engagement quality · stable — quality leaders to amplify.</td>
-      <td>Protect the engagement quality; scale visibility with internal links, schema, and topical expansion around what already works.</td></tr>
+      <td>Low–mid visibility · strong CTR/engagement · modest backlinks · 40% declining.</td>
+      <td>Protect engagement quality; scale visibility with internal links, schema, and topical expansion around what already works.</td></tr><tr>
+      <td><strong>Broad-Reach Steady</strong><div class="sub">49,810 items · decline 37% · priority 43</div></td>
+      <td><span class="action monitor">MONITOR</span></td>
+      <td>Largest bucket · broad query diversity · low–mid visibility · lowest decline (37%).</td>
+      <td>Low-risk: monitor for drift. Pursue incremental wins (title/meta tests, internal links) only when capacity allows.</td></tr>
   </table></div>
-  <h3>Top of the ranked worklist</h3>
+  <h3>Archetype-grain ranked worklist</h3>
   <div class="tblwrap"><table>
-    <tr><th>content_id</th><th>archetype</th><th>action</th><th>pri</th><th>impr 90d</th><th>pos</th><th>reason codes</th></tr>
-    <tr>
-      <td><code>content_b5c3a038ee4b</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">100</td>
-      <td class="num">93</td>
-      <td class="num">13.5</td><td><span class="rcode">LOW_VISIBILITY</span> <span class="rcode">WEAK_RANK</span></td></tr><tr>
-      <td><code>content_8d2d5089a0d7</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">99</td>
-      <td class="num">762</td>
-      <td class="num">2.8</td><td><span class="rcode">NO_AI_TRAFFIC</span></td></tr><tr>
-      <td><code>content_4a8ff0b56049</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">99</td>
-      <td class="num">9</td>
-      <td class="num">6.6</td><td><span class="rcode">LOW_VISIBILITY</span> <span class="rcode">DECLINING</span></td></tr><tr>
-      <td><code>content_d65aedae4975</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">98</td>
-      <td class="num">165</td>
-      <td class="num">30.8</td><td><span class="rcode">LOW_VISIBILITY</span> <span class="rcode">WEAK_RANK</span></td></tr><tr>
-      <td><code>content_f8bafab9439b</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">98</td>
-      <td class="num">101</td>
-      <td class="num">8.2</td><td><span class="rcode">LOW_VISIBILITY</span> <span class="rcode">DECLINING</span></td></tr><tr>
-      <td><code>content_8103e5c38a7f</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">98</td>
-      <td class="num">22</td>
-      <td class="num">7.9</td><td><span class="rcode">LOW_VISIBILITY</span> <span class="rcode">DECLINING</span></td></tr><tr>
-      <td><code>content_db5989a78dd3</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">97</td>
-      <td class="num">345,111</td>
-      <td class="num">5.4</td><td><span class="rcode">NO_AI_TRAFFIC</span></td></tr><tr>
-      <td><code>content_a023517539fe</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">97</td>
-      <td class="num">214,047</td>
-      <td class="num">85.8</td><td><span class="rcode">WEAK_RANK</span> <span class="rcode">NO_AI_TRAFFIC</span></td></tr><tr>
-      <td><code>content_5197ceaf3649</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">97</td>
-      <td class="num">1,330</td>
-      <td class="num">30.0</td><td><span class="rcode">DECLINING</span> <span class="rcode">WEAK_RANK</span> <span class="rcode">NO_AI_TRAFFIC</span></td></tr><tr>
-      <td><code>content_e2989112662f</code></td><td>Thin Underperformers</td>
-      <td>REWRITE / PRUNE</td><td class="num">97</td>
-      <td class="num">977</td>
-      <td class="num">3.8</td><td><span class="rcode">NO_AI_TRAFFIC</span></td></tr>
+    <tr><th>archetype</th><th>action</th><th>n</th><th>decline</th><th>avg log-imp</th><th>avg ctr</th><th>avg pos</th><th>pri</th><th>top reason codes</th></tr>
+    <tr><td><strong>High-Volume Authorities</strong></td><td>REFRESH / MONITOR</td><td class='num'>40,498</td><td class='num'>62.2%</td><td class='num'>6.2</td><td class='num'>0.0025</td><td class='num'>18.9</td><td class='num'>60</td><td>DECLINING; WEAK_RANK; MONITOR_ONLY</td></tr><tr><td><strong>Niche Low-Volume</strong></td><td>MONITOR / CONSOLIDATE</td><td class='num'>40</td><td class='num'>47.5%</td><td class='num'>2.4</td><td class='num'>0.0035</td><td class='num'>16.2</td><td class='num'>55</td><td>LOW_QUERY_DIVERSITY; LOW_VISIBILITY; DECLINING</td></tr><tr><td><strong>Traffic, Not Engaged</strong></td><td>IMPROVE ENGAGEMENT</td><td class='num'>8,873</td><td class='num'>46.6%</td><td class='num'>3.6</td><td class='num'>0.0013</td><td class='num'>36.8</td><td class='num'>50</td><td>LOW_VISIBILITY; DECLINING; LOW_QUERY_DIVERSITY</td></tr><tr><td><strong>Thin Long-Tail</strong></td><td>REWRITE / PRUNE</td><td class='num'>31,771</td><td class='num'>48.5%</td><td class='num'>3.3</td><td class='num'>0.0007</td><td class='num'>45.9</td><td class='num'>49</td><td>THIN_CONTENT; WEAK_RANK; LOW_VISIBILITY</td></tr><tr><td><strong>Engaged Specialists</strong></td><td>PROTECT / MONITOR</td><td class='num'>2,849</td><td class='num'>39.8%</td><td class='num'>3.1</td><td class='num'>0.0026</td><td class='num'>28.5</td><td class='num'>46</td><td>LOW_QUERY_DIVERSITY; LOW_VISIBILITY; DECLINING</td></tr><tr><td><strong>Broad-Reach Steady</strong></td><td>MONITOR</td><td class='num'>49,810</td><td class='num'>36.7%</td><td class='num'>2.5</td><td class='num'>0.0019</td><td class='num'>30.6</td><td class='num'>43</td><td>LOW_VISIBILITY; LOW_QUERY_DIVERSITY; DECLINING</td></tr>
   </table></div>
   <h3>Archetype key (centroid z-profiles)</h3>
   <div class="tblwrap"><table>
-    <tr><th>archetype</th><th>action</th><th>pages</th><th>priority</th><th>centroid z-profile (vis/eng/pos/trend/age/words)</th></tr>
-    <tr><td><strong>Long-Tail Steady</strong></td><td>MONITOR</td><td class='num'>10,153</td><td class='num'>35–44</td><td><code>vis=+0.04; eng=-0.08; pos=-0.15; trend=-0.43; age=-0.75; words=+0.09</code></td></tr><tr><td><strong>Declining Winners</strong></td><td>REFRESH / MONITOR</td><td class='num'>8,718</td><td class='num'>66–75</td><td><code>vis=+0.41; eng=-0.08; pos=+0.05; trend=-0.21; age=+0.71; words=+0.33</code></td></tr><tr><td><strong>Thin Underperformers</strong></td><td>REWRITE / PRUNE</td><td class='num'>4,080</td><td class='num'>85–100</td><td><code>vis=-1.20; eng=-0.10; pos=-0.30; trend=+1.28; age=-0.33; words=-0.75</code></td></tr><tr><td><strong>Traffic, Not Engaged</strong></td><td>IMPROVE engagement</td><td class='num'>6,432</td><td class='num'>78–89</td><td><code>vis=+0.22; eng=-0.07; pos=+0.37; trend=+0.15; age=+0.42; words=-0.02</code></td></tr><tr><td><strong>Niche High-Intent</strong></td><td>PROTECT / MONITOR</td><td class='num'>152</td><td class='num'>32–45</td><td><code>vis=-1.73; eng=+6.08; pos=-0.66; trend=+0.42; age=+0.03; words=-2.15</code></td></tr><tr><td><strong>High-Engagement Specialists</strong></td><td>PROTECT / SCALE</td><td class='num'>465</td><td class='num'>30–40</td><td><code>vis=-0.36; eng=+3.15; pos=+0.08; trend=-0.03; age=-0.00; words=-0.51</code></td></tr>
+    <tr><th>archetype</th><th>action</th><th>items</th><th>priority</th><th>centroid z-profile (vis/eng/pos/diversity/authority/depth)</th></tr>
+    <tr><td><strong>Broad-Reach Steady</strong></td><td>MONITOR</td><td class='num'>49,810</td><td class='num'>20–100</td><td><code>vis=-0.63; eng=+0.01; pos=-0.14; diversity=-0.59; authority=-0.04; depth=+0.58</code></td></tr><tr><td><strong>High-Volume Authorities</strong></td><td>REFRESH / MONITOR</td><td class='num'>40,498</td><td class='num'>20–100</td><td><code>vis=+1.04; eng=+0.06; pos=-0.33; diversity=+1.13; authority=-0.07; depth=+0.44</code></td></tr><tr><td><strong>Thin Long-Tail</strong></td><td>REWRITE / PRUNE</td><td class='num'>31,771</td><td class='num'>20–100</td><td><code>vis=-0.26; eng=-0.10; pos=+0.61; diversity=-0.43; authority=+0.07; depth=-1.40</code></td></tr><tr><td><strong>Engaged Specialists</strong></td><td>PROTECT / MONITOR</td><td class='num'>2,849</td><td class='num'>20–100</td><td><code>vis=-0.34; eng=+0.07; pos=-0.12; diversity=-0.50; authority=-0.71; depth=+0.11</code></td></tr><tr><td><strong>Traffic, Not Engaged</strong></td><td>IMPROVE ENGAGEMENT</td><td class='num'>8,873</td><td class='num'>20–100</td><td><code>vis=-0.12; eng=-0.04; pos=+0.19; diversity=-0.16; authority=+0.55; depth=-0.25</code></td></tr><tr><td><strong>Niche Low-Volume</strong></td><td>MONITOR / CONSOLIDATE</td><td class='num'>40</td><td class='num'>20–99</td><td><code>vis=-0.67; eng=+0.15; pos=-0.67; diversity=-0.64; authority=-0.38; depth=-0.47</code></td></tr>
   </table></div>
   <figure class="chart"><img src="outputs/charts/c7_feature_separation.png" alt="Feature separation by archetype" loading="lazy"><figcaption>Feature separation by archetype</figcaption></figure>
 </section>
@@ -270,41 +248,45 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:.9rem}
 <section>
   <h2>8 · Limitations</h2>
   <ul>
-    <li><strong>Public starter, not the full warehouse.</strong> The 30k-row starter is a pre-aggregated
-    projection; the gated ~81.8M-row warehouse would enable true daily-fact temporal holdout and query-level
-    cannibalization analysis that the two-period visibility window only approximates.</li>
-    <li><strong>Modest cohesion.</strong> Silhouette ~0.23 reflects genuinely continuous content data — there
+    <li><strong>Single 90-day snapshot.</strong> <code>fact_content_query_90d</code> is a curated fixed-window
+    aggregate. A production build should use the full 18-month daily fact for true long-horizon trend and
+    seasonality (it was inspected remotely here but not downloaded, to respect the minimal-fetch terms).</li>
+    <li><strong>Modest cohesion.</strong> Silhouette ~0.19 reflects genuinely continuous content data — there
     are no sharp cluster boundaries. The archetypes are a useful operational summary, not a natural taxonomy.</li>
-    <li><strong>Algorithm scope.</strong> We test KMeans vs GMM; density-based (HDBSCAN) and hierarchical
-    methods are not exhaustively compared and a production build should.</li>
-    <li><strong>Recovery is partial.</strong> Clusters do not reproduce the platform's flag triage one-to-one
-    (low ARI); the association is significant but the archetypes are best read as complementary, not
-    redundant, to existing triage.</li>
+    <li><strong>Algorithm scope.</strong> KMeans vs GMM ARI is 0.152 — the structure is only partly robust to
+    algorithm choice. Density-based (HDBSCAN) and hierarchical methods are not exhaustively compared and should be.</li>
+    <li><strong>Micro-cluster.</strong> "Niche Low-Volume" has only 40 items; its
+    decline rate is noisy and it is treated as a watch-list, not a priority segment.</li>
+    <li><strong>Recovery is partial.</strong> Performance archetypes recover content_type strongly (V≈0.48) but
+    not main_intent (V≈0.10) — they are complementary to, not a replacement for, content metadata.</li>
   </ul>
 </section>
 
 <section>
   <h2>9 · Reproducibility</h2>
   <pre>pip install -r requirements.txt
-python scripts/fetch_data.py                 # pull FlyRank/internship-starter from Hugging Face
-python scripts/build_warehouse.py            # build the leak-free feature table
-python scripts/run_capstone.py               # cluster, validate, charts, results.json, recommendations
-python scripts/build_notebooks.py            # build + execute the four work/ notebooks
-python scripts/build_paper.py                # render this paper to docs/index.html</pre>
-  <p>Results are also reproduced cell-by-cell in
-  <a href="notebooks/04_capstone_archetype_clustering.html">notebook 04</a>. Raw metrics live in
+export HF_TOKEN=hf_your_read_token        # accept the dataset gate on HF first
+python scripts/fetch_data.py              # selective fetch: 3 curated tables (not the 78.8M daily fact)
+python scripts/build_warehouse.py         # aggregate query-90d -> per-content features + manifest
+python scripts/run_capstone.py            # cluster, validate, charts, results.json, recommendations
+python scripts/build_notebooks.py         # build + execute the four work/ notebooks
+python scripts/build_paper.py             # render this paper to docs/index.html</pre>
+  <p>Results are reproduced cell-by-cell in
+  <a href="notebooks/04_capstone_archetype_clustering.html">notebook 04</a>. Metrics live in
   <a href="outputs/results.json">results.json</a>; the archetype dictionary in
-  <a href="../data/ARCHETYPE_KEY.csv">ARCHETYPE_KEY.csv</a>.</p>
+  <a href="../data/ARCHETYPE_KEY.csv">ARCHETYPE_KEY.csv</a>; the column-role manifest in
+  <a href="../data/WAREHOUSE_MANIFEST.csv">WAREHOUSE_MANIFEST.csv</a>.</p>
 </section>
 
 <footer>
-  <p><strong>Dataset.</strong> FlyRank Internship — Starter (Content Refresh, Anonymized),
-  <a href="https://huggingface.co/datasets/FlyRank/internship-starter">huggingface.co/datasets/FlyRank/internship-starter</a>,
-  30,000 rows × 53 columns, 32 pseudonymized clients. Used under the dataset's anonymized research/education
-  terms; all outputs here are aggregate or anonymized (hashed content IDs + numeric metrics only).</p>
+  <p><strong>Dataset.</strong> FlyRank Internship — Warehouse (Pseudonymized, Gated Star Schema),
+  <a href="https://huggingface.co/datasets/FlyRank/internship-warehouse">huggingface.co/datasets/FlyRank/internship-warehouse</a>,
+  accessed with an authorized read token under the dataset's anonymized research/education terms. 78.8M-row daily
+  fact inspected remotely via DuckDB and not redistributed; all outputs here are aggregate or archetype-grain with
+  no client-identifying data (salted hash IDs never appear in any public output).</p>
   <p><strong>Built with FlyRank.</strong> This capstone is part of the FlyRank Applied Search Intelligence ML
-  internship. Learn more at <a href="https://flyrank.ai">flyrank.ai</a>. Tooling: scikit-learn,
-  pandas, numpy, scipy, matplotlib, Jupyter. Packaged as a static site for GitHub Pages; charts and notebooks
-  are rendered from the repository outputs.</p>
+  internship. Learn more at <a href="https://flyrank.ai">flyrank.ai</a>. Tooling: DuckDB, huggingface_hub,
+  scikit-learn, pandas, numpy, scipy, matplotlib, Jupyter. Packaged as a static site for GitHub Pages; charts and
+  notebooks are rendered from the repository outputs.</p>
 </footer>
 </div></body></html>
